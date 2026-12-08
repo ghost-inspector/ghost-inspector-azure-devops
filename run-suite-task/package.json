@@ -13,7 +13,7 @@
     "test": "npm run transpile && ts-mocha -p ./tsconfig.json \"tests/**/*.ts\"",
     "test:task": "npm run transpile && mocha \"task-tests/task.test.js\"",
     "test:real-api": "npm run transpile && mocha \"task-tests/real-api.test.js\"",
-    "release:prune": "npm prune --omit=dev && node -e \"const fs=require('fs');for(const d of ['tests','task-tests'])for(const f of fs.readdirSync(d))if(f.endsWith('.js'))fs.rmSync(d+'/'+f)\""
+    "release:prune": "npm prune --omit=dev && node -e \"const fs=require('fs');for(const d of ['tests','task-tests'])for(const f of fs.readdirSync(d))if(f.endsWith('.js'))fs.rmSync(d+'/'+f);for(const f of ['.taskkey','proxy'])fs.rmSync(f,{force:true})\""
   },
   "keywords": [
     "ghost inspector",

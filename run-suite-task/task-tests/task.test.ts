@@ -36,6 +36,7 @@ describe('task (MockTestRunner, fake API)', function () {
         }, {GHOST_INSPECTOR_API_URL: apiUrl})
         assert.ok(nodeLine(tr.stdout).startsWith(`v${node}.`), `ran on ${nodeLine(tr.stdout)}`)
         assert.ok(tr.succeeded, `task succeeded\n${tr.stdout}\n${tr.stderr}`)
+        assert.equal((tr.stdout.match(/Polling for suite results/g) || []).length, 2, 'polled while running, then got the result')
         assert.equal(tr.errorIssues.length, 0)
         const xml = fs.readFileSync(path.join(out, 'res-pass.xml'), 'utf8')
         assert.ok(xml.indexOf('<assembly name="res-pass"/>') !== -1, 'xUnit report written')
@@ -59,6 +60,14 @@ describe('task (MockTestRunner, fake API)', function () {
         assert.equal(tr.succeeded, false, tr.stdout)
         assert.ok(tr.stdout.indexOf('result=Failed;]Suite failed.') !== -1, tr.stdout)
         assert.ok(fs.existsSync(path.join(out, 'res-fail.xml')))
+        assert.deepEqual(linesLeakingKey(tr.stdout, tr.stderr, KEY), [])
+      })
+
+      it('fails, without printing the API key, when the xUnit report cannot be fetched', async function () {
+        const out = tempDir('gi-results-')
+        const tr = await runTask(node, {apikey: KEY, suiteid: 'xunit-error-suite', resultspath: out}, {GHOST_INSPECTOR_API_URL: apiUrl})
+        assert.equal(tr.succeeded, false)
+        assert.ok(tr.stderr.indexOf('Unable to save xUnit report: Request failed with status code 500') !== -1, tr.stderr)
         assert.deepEqual(linesLeakingKey(tr.stdout, tr.stderr, KEY), [])
       })
 

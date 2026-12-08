@@ -27,8 +27,9 @@ export function getAgentProxyUrl (config:AgentProxyConfiguration): string {
   }
   const url = new URL(config.proxyUrl)
   if (config.proxyUsername) {
-    url.username = config.proxyUsername
-    url.password = config.proxyPassword || ''
+    // https-proxy-agent decodeURIComponent()s these; the URL setters leave '%' as is
+    url.username = encodeURIComponent(config.proxyUsername)
+    url.password = encodeURIComponent(config.proxyPassword || '')
   }
   return url.toString()
 }

@@ -31,7 +31,9 @@ export type Inputs = {[name:string]: string|undefined}
 // agent variables (environment variables, as the agent passes them).
 export async function runTask (nodeVersion:number, inputs:Inputs, env:{[k:string]:string|undefined} = {}): Promise<ttm.MockTestRunner> {
   const saved:{[k:string]:string|undefined} = {}
-  const all:{[k:string]:string|undefined} = {...env}
+  // Agent.TempDirectory: where the task lib writes .taskkey / proxy files
+  // (otherwise the current directory, i.e. into the packaged folder)
+  const all:{[k:string]:string|undefined} = {AGENT_TEMPDIRECTORY: tempDir('gi-agent-temp-'), ...env}
   Object.keys(inputs).forEach((name) => { all[`INPUT_${name.toUpperCase()}`] = inputs[name] })
   Object.keys(all).forEach((k) => {
     saved[k] = process.env[k]

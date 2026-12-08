@@ -64,6 +64,14 @@ describe('services: agent proxy', function () {
     assert.equal(decodeURIComponent(parsed.password), 'p@ss:w/rd#1')
   })
 
+  it('keeps a % in the credentials (https-proxy-agent decodes them)', function () {
+    const url = getAgentProxyUrl({proxyUrl: 'http://proxy.corp:8080', proxyUsername: 'u%41', proxyPassword: '50%off'})
+    const agent:any = new HttpsProxyAgent(url)
+    // what https-proxy-agent puts in the Proxy-Authorization header
+    assert.equal(decodeURIComponent(agent.proxy.username), 'u%41')
+    assert.equal(decodeURIComponent(agent.proxy.password), '50%off')
+  })
+
   it('leaves axios on its defaults when there is no agent proxy', function () {
     const service = new Service(new Request('k', 's', '', null))
     assert.strictEqual(service.requestConfig, undefined)

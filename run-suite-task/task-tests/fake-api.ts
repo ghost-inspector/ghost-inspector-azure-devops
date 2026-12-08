@@ -25,12 +25,18 @@ const server = http.createServer((req, res) => {
     let m = url.pathname.match(/^\/v1\/suites\/([^/]+)\/execute\/$/)
     if (m && req.method === 'POST') {
       const suite = m[1]
+      // every run starts with a "still running" poll
+      Object.keys(polls).forEach((id) => { delete polls[id] })
       if (suite === 'pass-suite') return send(res, 200, {code: 'SUCCESS', data: {_id: 'res-pass', passing: null}})
       if (suite === 'fail-suite') return send(res, 200, {code: 'SUCCESS', data: {_id: 'res-fail', passing: null}})
+      if (suite === 'xunit-error-suite') return send(res, 200, {code: 'SUCCESS', data: {_id: 'res-xunit-error', passing: null}})
       if (suite === 'datasource-suite') return send(res, 200, {code: 'SUCCESS', data: [{_id: 'res-pass', passing: null}, {_id: 'res-pass-2', passing: null}]})
       return send(res, 200, {code: 'ERROR', message: 'Suite not found'})
     }
     m = url.pathname.match(/^\/v1\/suite-results\/([^/]+)\/xunit\/$/)
+    if (m && m[1] === 'res-xunit-error') {
+      return send(res, 500, {code: 'ERROR', message: 'xunit failed'})
+    }
     if (m) {
       return send(res, 200, `<?xml version="1.0" encoding="UTF-8"?><assemblies><assembly name="${m[1]}"/></assemblies>`, 'application/xml')
     }

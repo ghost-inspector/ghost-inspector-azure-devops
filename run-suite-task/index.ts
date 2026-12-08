@@ -4,6 +4,8 @@ import {getApiBaseUrl, getAgentProxyUrl} from './ghost-inspector/services'
 
 // task.getInput() writes "<name>=<value>" as a debug line before the value can
 // be marked secret, so the API key is read with that debug output paused.
+// This relies on getInput() calling the module's exported debug(); the
+// task-tests (linesLeakingKey) fail if a task-lib update breaks that.
 function getSecretInput (name:string): string {
   const lib:any = task
   const debug = lib.debug
