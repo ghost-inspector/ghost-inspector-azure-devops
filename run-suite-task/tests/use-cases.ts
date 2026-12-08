@@ -6,7 +6,7 @@ import {ExecuteSuiteRequest as Request} from '../ghost-inspector/requests'
 import {ExecuteSuite} from '../ghost-inspector/use-cases'
 import {Suite as SuiteService} from '../ghost-inspector/services'
 
-describe.only('use-cases.ExecuteSuite', function () {
+describe('use-cases.ExecuteSuite', function () {
   beforeEach(function () {
     this.sandbox = sinon.createSandbox()
   })

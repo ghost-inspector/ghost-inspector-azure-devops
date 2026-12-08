@@ -1,18 +1,26 @@
-version: 2
+version: 2.1
 jobs:
   build-and-test:
+    parameters:
+      node:
+        type: string
     docker:
-      - image: node:12
+      - image: cimg/node:<< parameters.node >>
     steps:
       - checkout
       - run:
           name: NPM Install
-          command: cd run-suite-task && npm install
+          command: cd run-suite-task && npm ci
       - run:
-          name: Run tests
+          name: Run unit tests
           command: cd run-suite-task && npm test
+      - run:
+          name: Run the compiled task on the Node 20 and Node 24 runners (fake API)
+          command: cd run-suite-task && npm run test:task
 workflows:
-  version: 2
   build_and_test:
     jobs:
-      - build-and-test
+      - build-and-test:
+          matrix:
+            parameters:
+              node: ["20.20", "24.23"]

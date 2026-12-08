@@ -10,7 +10,9 @@ export class ExecuteSuiteRequest {
   startUrl:string = ''
   params:Params = {}
   resultsPath:string = ''
-  
+  // proxy URL (with credentials) from the agent settings; empty = no agent proxy
+  proxyUrl:string = ''
+
   constructor (apiKey:string, suiteId:string, startUrl='', rawParams:string|null, resultsPath='' ) {
     this.apiKey = apiKey
     this.suiteId = suiteId

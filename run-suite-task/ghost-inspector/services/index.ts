@@ -1,16 +1,55 @@
-import axios from 'axios'
+import axios, {AxiosRequestConfig} from 'axios'
 import fs from 'fs'
+import {HttpsProxyAgent} from 'https-proxy-agent'
 
 import {ExecuteSuiteRequest} from '../requests'
 
+export const DEFAULT_API_BASE_URL = 'https://api.ghostinspector.com/v1'
+
+// The Ghost Inspector API base URL. GHOST_INSPECTOR_API_URL is an undocumented
+// override used to test the task against a non-production Ghost Inspector API.
+export function getApiBaseUrl (): string {
+  const override = (process.env.GHOST_INSPECTOR_API_URL || '').trim()
+  return (override || DEFAULT_API_BASE_URL).replace(/\/+$/, '')
+}
+
+type AgentProxyConfiguration = {
+  proxyUrl: string
+  proxyUsername?: string
+  proxyPassword?: string
+} | null
+
+// Builds http://user:pass@host:port from the agent proxy settings, with the
+// credentials URL-encoded. Returns '' when the agent has no proxy for this URL.
+export function getAgentProxyUrl (config:AgentProxyConfiguration): string {
+  if (!config || !config.proxyUrl) {
+    return ''
+  }
+  const url = new URL(config.proxyUrl)
+  if (config.proxyUsername) {
+    url.username = config.proxyUsername
+    url.password = config.proxyPassword || ''
+  }
+  return url.toString()
+}
+
 export class Suite {
 
-  suiteExecuteBaseUrl:string = 'https://api.ghostinspector.com/v1/suites'
-  suiteResultsBaseUrl:string = 'https://api.ghostinspector.com/v1/suite-results'
+  suiteExecuteBaseUrl:string
+  suiteResultsBaseUrl:string
   request:ExecuteSuiteRequest
+  requestConfig:AxiosRequestConfig|undefined
 
   constructor (request:ExecuteSuiteRequest) {
     this.request = request
+    const apiBaseUrl = getApiBaseUrl()
+    this.suiteExecuteBaseUrl = `${apiBaseUrl}/suites`
+    this.suiteResultsBaseUrl = `${apiBaseUrl}/suite-results`
+    // route through the agent proxy when one is configured; otherwise leave
+    // axios on its defaults
+    this.requestConfig = request.proxyUrl
+      ? {proxy: false, httpsAgent: new HttpsProxyAgent(request.proxyUrl)}
+      : undefined
   }
 
   async sleep (time:number): Promise<any> {
@@ -37,7 +76,7 @@ export class Suite {
     await this.sleep(5000)
 
     console.log('Polling for suite results', `${safeUrl}***`)
-    const results:any = await axios.get(resultsUrl)
+    const results:any = await axios.get(resultsUrl, this.requestConfig)
     const status:boolean = results.data.data.passing
 
     if (status !== null) {
@@ -50,7 +89,7 @@ export class Suite {
 
   async execute (): Promise<Array<any>>  {
     console.log('POSTing execute request with body', this.getSuiteExecuteUrl(true), this.body)
-    const response = await axios.post(this.getSuiteExecuteUrl(), this.body)
+    const response = await axios.post(this.getSuiteExecuteUrl(), this.body, this.requestConfig)
     const body = response.data
     if (body.code !== 'SUCCESS') {
       console.error('Received error response: ', body.message)
@@ -67,8 +106,8 @@ export class Suite {
   async fetchAndWriteReport (id:string, destination:string): Promise<void> {
     console.log(`Fetching xUnit report for ${id}`)
     const reportUrl = `${this.suiteResultsBaseUrl}/${id}/xunit/?apiKey=${this.request.apiKey}`
-    const report = (await axios.get(reportUrl)).data
-    
+    const report = (await axios.get(reportUrl, this.requestConfig)).data
+
     // write file
     await this.writeFile(`${destination}/${id}.xml`, report)
   }
