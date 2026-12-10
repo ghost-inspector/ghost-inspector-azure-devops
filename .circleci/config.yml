@@ -1,18 +1,35 @@
-version: 2
+version: 2.1
 jobs:
   build-and-test:
+    parameters:
+      node:
+        type: string
     docker:
-      - image: node:12
+      - image: cimg/node:<< parameters.node >>
     steps:
-      - checkout
+      - run:
+          name: Checkout code over HTTPS (public repo, no deploy key needed)
+          command: |
+            git init -q .
+            git remote add origin "https://github.com/${CIRCLE_PROJECT_USERNAME}/${CIRCLE_PROJECT_REPONAME}.git"
+            git fetch -q --depth 1 origin "${CIRCLE_SHA1}"
+            git checkout -q FETCH_HEAD
+            git log -1 --oneline
       - run:
           name: NPM Install
-          command: cd run-suite-task && npm install
+          command: cd run-suite-task && npm ci
       - run:
-          name: Run tests
+          name: Run unit tests
           command: cd run-suite-task && npm test
+      - run:
+          name: Run the compiled task on the Node 20 and Node 24 runners (fake API)
+          command: cd run-suite-task && npm run test:task
 workflows:
-  version: 2
   build_and_test:
     jobs:
-      - build-and-test
+      - build-and-test:
+          name: build-and-test
+          node: "24.23"
+      - build-and-test:
+          name: build-and-test-node20
+          node: "20.20"

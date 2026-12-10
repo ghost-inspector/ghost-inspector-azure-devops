@@ -1,11 +1,15 @@
 {
   "compilerOptions": {
-    "target": "es5",
+    "target": "es2020",
     "module": "commonjs",
     "strict": true,
     "esModuleInterop": true,
+    "skipLibCheck": true,
     "lib": [
-      "es2015"
+      "es2020"
     ]
-  }
+  },
+  "exclude": [
+    "node_modules"
+  ]
 }

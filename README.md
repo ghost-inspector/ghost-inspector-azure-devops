@@ -13,6 +13,16 @@ This plugin can be installed from within the [Visual Studio Marketplace](https:/
 - **API Key** - This is a unique, private key provided with your account which allows you to access the API. You can find it in your Ghost Inspector account settings at https://app.ghostinspector.com/account.
 - **Suite ID** - The ID of the Ghost Inspector suite that you would like to execute.
 
+## Agent requirements
+
+The task (version `1.2.0` and later) runs on the agent's **Node 24** runner, or on its **Node 20** runner when the agent has no Node 24:
+
+- Microsoft-hosted agents: supported, nothing to do.
+- Self-hosted agents: agent version **4.265.1 or later** runs the task on Node 24. Older agents run it on Node 20 when they have the Node 20 runner. (Microsoft is removing Node 20 from agents: `pipelines-agent-*` packages from version 283 no longer include it; those agents run the task on Node 24.)
+- Agents or Azure DevOps Server installs that have neither a Node 24 nor a Node 20 runner cannot run `1.2.0`; update the agent.
+
+Pipelines keep using `ghost-inspector-vsts-extension@1`; no change is needed in your YAML or classic pipeline. Earlier versions (`1.1.1` and older) used the end-of-life Node 6 runner, which current agents no longer include.
+
 ## Usage
 
 1. Install the extension from [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=ghost-inspector.ghost-inspector-vsts-extension).
@@ -26,7 +36,11 @@ This plugin can be installed from within the [Visual Studio Marketplace](https:/
 
 # Development
 
-The extension is written in TypeScript. Between changes, you can run the tests with `npm test` in the `run-suite-task` directory.
+The extension is written in TypeScript and uses [azure-pipelines-task-lib](https://github.com/microsoft/azure-pipelines-task-lib). Use Node 20 or Node 24. In the `run-suite-task` directory:
+
+- `npm test`: unit tests.
+- `npm run test:task`: runs the compiled task on the Node 20 and Node 24 task runners (downloaded by `azure-pipelines-task-lib`'s `MockTestRunner`) against a local fake Ghost Inspector API.
+- `npm run test:real-api`: the same against a real Ghost Inspector API. Set `GI_TEST_API_KEY`, `GI_TEST_PASS_SUITE` (a suite that passes) and `GI_TEST_FAIL_SUITE` (a suite that fails); set `GHOST_INSPECTOR_API_URL` to use a non-production API (default `https://api.ghostinspector.com/v1`). It also checks that requests go through the agent proxy (`Agent.ProxyUrl`).
 
 # Building & testing the extension
 
@@ -49,10 +63,12 @@ To make a change, modify the version numbers in these three files. For the dev v
 
 ### 2. Compile
 
-Transpile and then build the plugin:
-```js
-cd run-task-suite
-npm run prepare 
+Install, transpile, test, drop the dev dependencies and compiled tests (`release:prune`; the package should only carry the task and production `node_modules`), then build the plugin:
+```
+cd run-suite-task
+npm ci
+npm test
+npm run release:prune
 cd ..
 tfx extension create --manifests vss-extension-dev.json
 ```
@@ -78,10 +94,12 @@ Now that new changes are ready to go, once again change the version number in th
 Now recompile and rebuild the plugin:
 
 ```
-cd run-task-suite
-npm run prepare 
+cd run-suite-task
+npm ci
+npm test
+npm run release:prune
 cd ..
-tfx extension create
+tfx extension create --manifests vss-extension.json
 ```
 
 The extension should now be in the project root under `ghost-inspector.ghost-inspector-vsts-extension-<version>.vsix`.
@@ -96,6 +114,7 @@ Please report any issues [on Github](https://github.com/ghost-inspector/ghost-in
 
 ## Change Log
 
+- 2026-12-08 - `1.2.0`: Runs on the Node 24 task runner (Node 20 fallback) instead of the end-of-life Node 6 runner, which current agents no longer include. Moves to `azure-pipelines-task-lib` 5, `axios` 1 and supported dependencies; honours the agent proxy settings; keeps the API key out of the logs.
 - 2021-06-23 - `1.1.0`: Added xUnit report support.
 - 2021-03-14 - `1.0.16`: Dependency updates and new icon.
 - 2020-11-18 - `1.0.14`: Add support for data sources responses.

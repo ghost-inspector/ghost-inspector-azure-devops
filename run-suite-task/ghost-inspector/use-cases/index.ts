@@ -21,7 +21,8 @@ export async function ExecuteSuite (request:ExecuteSuiteRequest) {
     try {
       await Promise.all(resultIds.map((id) => service.fetchAndWriteReport(id, request.resultsPath)))
     } catch (error) {
-      console.error('Unable to save xUnit report:', error)
+      // log the message only: an axios error object carries the request URL, which holds the API key
+      console.error('Unable to save xUnit report:', error instanceof Error ? error.message : `${error}`)
       return false
     }
   }

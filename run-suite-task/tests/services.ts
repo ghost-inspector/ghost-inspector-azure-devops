@@ -96,7 +96,7 @@ describe('services.Suite', function () {
 
     await service.fetchAndWriteReport('some-id', '/some/path')
 
-    assert.deepEqual(mockrequest.args[0], ['https://api.ghostinspector.com/v1/suite-results/some-id/xunit/?apiKey=some-apikey'])
-    assert.deepEqual(writeFileStub.args[0], ['/some/path', '<some><xml></xml></some>'])
+    assert.equal(mockrequest.args[0][0], 'https://api.ghostinspector.com/v1/suite-results/some-id/xunit/?apiKey=some-apikey')
+    assert.deepEqual(writeFileStub.args[0], ['/some/path/some-id.xml', '<some><xml></xml></some>'])
   })
 })
