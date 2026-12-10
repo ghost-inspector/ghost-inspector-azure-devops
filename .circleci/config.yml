@@ -7,7 +7,14 @@ jobs:
     docker:
       - image: cimg/node:<< parameters.node >>
     steps:
-      - checkout
+      - run:
+          name: Checkout code over HTTPS (public repo, no deploy key needed)
+          command: |
+            git init -q .
+            git remote add origin "https://github.com/${CIRCLE_PROJECT_USERNAME}/${CIRCLE_PROJECT_REPONAME}.git"
+            git fetch -q --depth 1 origin "${CIRCLE_SHA1}"
+            git checkout -q FETCH_HEAD
+            git log -1 --oneline
       - run:
           name: NPM Install
           command: cd run-suite-task && npm ci
