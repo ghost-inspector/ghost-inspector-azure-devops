@@ -21,6 +21,8 @@ workflows:
   build_and_test:
     jobs:
       - build-and-test:
-          matrix:
-            parameters:
-              node: ["20.20", "24.23"]
+          name: build-and-test
+          node: "24.23"
+      - build-and-test:
+          name: build-and-test-node20
+          node: "20.20"
